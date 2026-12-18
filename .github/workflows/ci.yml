@@ -60,6 +60,7 @@ jobs:
 
   cleanup-caches:
     name: Clean old Actions caches
+    if: github.event_name == 'schedule'
     runs-on: self-hosted
     permissions:
       actions: write
