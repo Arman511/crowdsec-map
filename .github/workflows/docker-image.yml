@@ -2,11 +2,10 @@ name: Docker image
 
 on:
   push:
-    branches:
-      - main
-      - dev
-      - experimental
-
+    tags:
+      - "v*"
+  workflow_dispatch:
+  
 permissions:
   contents: read
   packages: write

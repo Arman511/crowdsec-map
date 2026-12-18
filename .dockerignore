@@ -13,3 +13,4 @@ README.maxminddb
 .github/
 .githooks/
 local/
+scripts/

@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+  schedule:
+    - cron: "55 3 * * *"
 
 permissions:
   contents: read
@@ -55,3 +57,27 @@ jobs:
 
       - name: Check
         run: cargo check --bin crowdsec_map
+
+  cleanup-caches:
+    name: Clean old Actions caches
+    runs-on: self-hosted
+    permissions:
+      actions: write
+    steps:
+      - name: Delete caches older than 24 hours
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cutoff=$(date -u -d '24 hours ago' +%s)
+
+          gh api --paginate "repos/$GH_REPO/actions/caches?per_page=100" \
+            --jq '.actions_caches[] | [.id, .created_at] | @tsv' |
+          while IFS=$'\t' read -r id created; do
+            created_ts=$(date -u -d "$created" +%s)
+
+            if [ "$created_ts" -lt "$cutoff" ]; then
+              echo "Deleting cache $id ($created)"
+              gh api --method DELETE "repos/$GH_REPO/actions/caches/$id"
+            fi
+          done
