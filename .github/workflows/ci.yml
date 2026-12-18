@@ -11,6 +11,7 @@ permissions:
 jobs:
   frontend:
     name: Frontend lint and build
+    if: github.event_name != 'schedule'
     runs-on: self-hosted
     defaults:
       run:
@@ -39,6 +40,7 @@ jobs:
 
   backend:
     name: Backend cargo check
+    if: github.event_name != 'schedule'
     runs-on: self-hosted
     defaults:
       run:
