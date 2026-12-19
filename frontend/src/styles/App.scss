@@ -5,6 +5,27 @@
     overflow: hidden auto;
     scrollbar-gutter: stable;
   }
+
+  .dataBanner {
+    margin: 10px 20px 0;
+    border: 1px solid rgb(255 87 94 / 34%);
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: #ffbec1;
+    background: rgb(85 15 22 / 35%);
+    font-size: 12px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
 .appShell {

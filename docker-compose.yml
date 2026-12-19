@@ -16,8 +16,15 @@ services:
 
       # Variante A: cscli im bestehenden CrowdSec-Container ausfuehren.
       # Dafuer Docker-Socket mounten und den Container-Namen setzen.
-      CROWDSEC_CONTAINER: "crowdsec"
-      CSCLI_COMMAND: "cscli alerts list -o json --limit 0"
+      CROWDSEC_CONTAINER: "${CROWDSEC_CONTAINER:-}"
+      ACTIONS_ENABLED: "${ACTIONS_ENABLED:-false}"
+      AUTH_USER: "${AUTH_USER:-}"
+      AUTH_PASSWORD: "${AUTH_PASSWORD:-}"
+      AUTH_TOKEN: "${AUTH_TOKEN:-}"
+      AUTH_SCOPE: "${AUTH_SCOPE:-all}"
+      BOUNCER_STALE_MINUTES: "${BOUNCER_STALE_MINUTES:-10}"
+      BOUNCER_CLEANUP: "${BOUNCER_CLEANUP:-true}"
+      BAN_TRACKER_FILE: "/app/data/ban-tracker.json"
 
       # Variante B: LAPI Alerts mit Watcher-Credentials.
       LAPI_URL: "${LAPI_URL:-http://crowdsec:8080}"
@@ -58,7 +65,8 @@ services:
       INVESTIGATION_TIMEOUT_MS: "${INVESTIGATION_TIMEOUT_MS:-8000}"
       LOG_LEVEL: "${LOG_LEVEL:-info}"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Optional: enables cscli fallback, bouncer monitoring and allowlist management.
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
       - crowdsec-map-data:/app/data
       # Optional for the IP Investigation panel. Enable only when these host paths exist.
       # - /opt/security-stack/zoraxy/config/log:/opt/security-stack/zoraxy/config/log:ro

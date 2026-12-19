@@ -113,6 +113,13 @@ pub async fn api_attacks(
 
     let (alerts, source_label, warning) = read_crowdsec_data(&state, &source).await;
     let bans = read_cached_active_bans(&state).await;
+    let ended_bans = if state.demo_mode {
+        HashMap::new()
+    } else if bans.is_empty() && read_active_bans(&state).await.is_none() {
+        crate::ban_tracker::known_ended(&state).await
+    } else {
+        crate::ban_tracker::track_bans(&state, &bans).await
+    };
     crate::info!(source = %source_label, alerts = alerts.len(), active_bans = bans.len(), warning = %warning, elapsed_ms = started.elapsed().as_millis(), "attacks request data loaded");
     record_history(&state, &alerts).await;
 
@@ -133,10 +140,12 @@ pub async fn api_attacks(
         "alerts": alerts,
         "activeBans": bans_sample,
         "activeBansTotal": bans.len(),
+        "endedBans": ended_bans,
         "refreshSeconds": state.config.refresh_seconds,
         "publicTargetIp": public_target_ip.clone(),
         "publicTargetIpSource": if public_target_ip.is_empty() { "unavailable" } else { "discovered" },
         "demoMode": state.demo_mode,
+        "actionsEnabled": state.config.actions_enabled && !state.demo_mode,
         "warning": warning,
         "totals": totals,
         "topCountries": group_counts_json(&alerts, "country", 8),
@@ -518,11 +527,15 @@ pub async fn api_decisions(
     State(state): State<AppState>,
     Query(query): Query<DecisionsQuery>,
 ) -> ApiResult {
+    if query.refresh.as_deref().is_some_and(|value| value == "1") {
+        state.active_bans_cache.lock().await.take();
+    }
     let mut items = if state.demo_mode {
         read_demo_decisions(&state).await
     } else {
         read_cached_active_bans(&state).await
     };
+    let all_total = items.len();
 
     let search = query.search.unwrap_or_default().trim().to_lowercase();
     if !search.is_empty() {
@@ -541,6 +554,11 @@ pub async fn api_decisions(
             .to_lowercase();
             parts.iter().all(|p| hay.contains(p))
         });
+    }
+    let searched = items.clone();
+    let origin_filter = query.origin.unwrap_or_default().trim().to_lowercase();
+    if !origin_filter.is_empty() {
+        items.retain(|item| decision_origin_key(&item.origin) == origin_filter);
     }
 
     let sort = query.sort.unwrap_or_default();
@@ -561,7 +579,6 @@ pub async fn api_decisions(
         });
     }
 
-    let total = items.len();
     let offset = clamp_usize(query.offset.as_deref(), 0, 0, 1_000_000);
     let limit = clamp_usize(query.limit.as_deref(), 50, 1, 200);
     let page = items
@@ -589,11 +606,16 @@ pub async fn api_decisions(
         .filter(|x| !x.is_empty())
         .collect::<HashSet<_>>();
 
+    let summary_items = if origin_filter.is_empty() {
+        &items
+    } else {
+        &searched
+    };
     let mut origins: BTreeMap<String, HashSet<String>> = BTreeMap::new();
-    for item in &items {
+    for item in summary_items {
         if item.scope.eq_ignore_ascii_case("ip") && !item.ip.is_empty() {
             origins
-                .entry(item.origin.to_lowercase())
+                .entry(decision_origin_key(&item.origin))
                 .or_default()
                 .insert(item.ip.clone());
         }
@@ -613,7 +635,7 @@ pub async fn api_decisions(
         "generatedAt": Utc::now().to_rfc3339(),
         "cachedAt": Utc::now().to_rfc3339(),
         "cacheSeconds": 60,
-        "total": total,
+        "total": all_total,
         "matched": items.len(),
         "countries": countries,
         "scenarios": scenarios,
@@ -629,6 +651,15 @@ pub async fn api_decisions(
         "nextOffset": if offset + limit < items.len() { json!(offset + limit) } else { Value::Null },
         "items": page
     })))
+}
+
+fn decision_origin_key(origin: &str) -> String {
+    let key = origin.trim().to_lowercase();
+    if key.is_empty() {
+        "unknown".into()
+    } else {
+        key
+    }
 }
 
 pub async fn api_bans(State(state): State<AppState>, Query(query): Query<BansQuery>) -> ApiResult {
@@ -1586,7 +1617,7 @@ pub async fn read_lapi_alerts(state: &AppState) -> Option<Vec<Alert>> {
     Some(normalize_alert_payload(&payload, "lapi-alerts"))
 }
 
-async fn lapi_token(state: &AppState) -> Option<String> {
+pub(crate) async fn lapi_token(state: &AppState) -> Option<String> {
     if state.config.lapi_login.is_empty() || state.config.lapi_password.is_empty() {
         crate::debug!(
             service = "lapi",

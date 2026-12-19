@@ -1,0 +1,106 @@
+.whitelistsView {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+
+.whitelistAddForm {
+  display: flex;
+  gap: 8px;
+}
+
+.whitelistAddForm input,
+.whitelistAddForm select {
+  min-width: 0;
+  border: 1px solid rgb(151 181 176 / 20%);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #e8f3f1;
+  background: rgb(14 28 32 / 82%);
+}
+
+.whitelistAddForm input {
+  flex: 1;
+}
+
+.whitelistAddForm button,
+.whitelistRemove,
+.whitelistConfirm button {
+  border: 1px solid rgb(104 221 198 / 32%);
+  border-radius: 7px;
+  padding: 8px 12px;
+  color: #05211e;
+  background: #68ddc6;
+  font-weight: 700;
+}
+
+.whitelistList {
+  padding: 12px;
+}
+
+.whitelistList h3 {
+  margin-bottom: 3px;
+}
+
+.whitelistList h3 small,
+.whitelistDescription {
+  color: #8da39f;
+  font-size: 12px;
+}
+
+.whitelistList .decisionsTable {
+  min-width: 720px;
+}
+
+.whitelistRemoveCell {
+  overflow: visible;
+}
+
+.whitelistRemove,
+.whitelistConfirm button {
+  min-height: 28px;
+  padding: 4px 9px;
+  color: #ffbec1;
+  border-color: rgb(255 87 94 / 30%);
+  background: rgb(255 87 94 / 12%);
+}
+
+.whitelistConfirm {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #ffbd58;
+}
+
+.eventActionResult {
+  margin: 0;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.eventActionResult.ok {
+  color: #92e5d7;
+  background: rgb(104 221 198 / 10%);
+}
+
+.eventActionResult.error {
+  color: #ff9ea2;
+  background: rgb(255 87 94 / 10%);
+}
+
+@media (width <=620px) {
+  .whitelistAddForm {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .whitelistAddForm input {
+    grid-column: 1 / -1;
+  }
+}
+
+.themeLight .whitelistAddForm input,
+.themeLight .whitelistAddForm select {
+  color: #122321;
+  border-color: rgb(39 87 82 / 15%);
+  background: rgb(255 255 255 / 82%);
+}

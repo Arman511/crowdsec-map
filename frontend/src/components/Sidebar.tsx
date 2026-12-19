@@ -3,9 +3,17 @@ import { useMemo } from "react";
 
 import { buildAnomaly, buildRankings } from "../utils";
 
+import { BouncerCard } from "./BouncerStatus";
 import { Metric } from "./Metric";
 
-import type { ActiveBan, Alert, AttacksResponse, RankItem, Totals } from "../types";
+import type {
+  ActiveBan,
+  Alert,
+  AttacksResponse,
+  BouncersResponse,
+  RankItem,
+  Totals,
+} from "../types";
 import type * as React from "react";
 import "../styles/components/Sidebar.scss";
 
@@ -16,6 +24,7 @@ export function Sidebar({
   onOpenMetric,
   Panel,
   appVersion,
+  bouncers,
 }: {
   data?: AttacksResponse;
   totals: Totals;
@@ -28,6 +37,7 @@ export function Sidebar({
     wide?: boolean;
   }>;
   appVersion: string;
+  bouncers: BouncersResponse | null;
 }) {
   const rankings = useMemo(
     () => buildRankings(data?.alerts || [], data?.activeBans || []),
@@ -82,6 +92,7 @@ export function Sidebar({
       </div>
       <Panel rankings={rankings} initialMode="countries" storageKey="top" />
       <Panel rankings={rankings} initialMode="ips" storageKey="bottom" wide />
+      <BouncerCard bouncers={bouncers} />
       <div className="anomalyCard">
         <AlertTriangle size={17} />
         <div>

@@ -1,16 +1,19 @@
-node_modules
-dist
-data
+# Dependencies & build outputs (root and nested)
+**/node_modules
+**/target
+**/dist
 .git
+.github
+.githooks
+
+# Local artifacts / docs / secrets
 .DS_Store
-npm-debug.log
+npm-debug.log*
 *.local
 docs/
-.env*
-Makefile
-README.maxminddb
-.gitignore
-.github/
-.githooks/
 local/
 scripts/
+data/
+.env
+.env.*
+!.env.example

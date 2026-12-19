@@ -34,10 +34,12 @@ pub struct GroupQuery {
 #[derive(Deserialize)]
 pub struct DecisionsQuery {
     pub search: Option<String>,
+    pub origin: Option<String>,
     pub sort: Option<String>,
     pub direction: Option<String>,
     pub offset: Option<String>,
     pub limit: Option<String>,
+    pub refresh: Option<String>,
 }
 
 #[derive(Deserialize)]

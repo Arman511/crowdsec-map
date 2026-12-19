@@ -1,5 +1,5 @@
-import { ArrowUpRight, Filter, Search, X } from "lucide-react";
-import React, { JSX, useEffect, useMemo } from "react";
+import { ArrowUpRight, Filter, Search, ShieldCheck, Trash2, X } from "lucide-react";
+import React, { JSX, useEffect, useMemo, useState } from "react";
 
 import {
   buildTrendBuckets,
@@ -43,6 +43,15 @@ export function LiveFilterBar({
         />
       </label>
       <label>
+        <span>Origin</span>
+        <select value={filters.origin} onChange={(event) => update("origin", event.target.value)}>
+          <option value="all">All origins</option>
+          {(options.origins || []).map((value: string) => (
+            <option key={value}>{value}</option>
+          ))}
+        </select>
+      </label>
+      <label>
         <span>Scenario</span>
         <select
           value={filters.scenario}
@@ -81,7 +90,9 @@ export function LiveFilterBar({
         type="button"
         className="clearFilters"
         disabled={!activeCount}
-        onClick={() => setFilters({ query: "", country: "all", scenario: "all", age: "all" })}
+        onClick={() =>
+          setFilters({ query: "", country: "all", scenario: "all", origin: "all", age: "all" })
+        }
       >
         Clear {activeCount ? `(${activeCount})` : ""}
       </button>
@@ -147,11 +158,13 @@ export function EventTable({
   activeBans,
   selectedEvent,
   onSelectEvent,
+  endedBans,
 }: {
   attacks: Alert[];
   activeBans: ActiveBan[];
   selectedEvent?: Alert;
   onSelectEvent: (e: Alert) => void;
+  endedBans?: Record<string, string>;
 }) {
   const banned = useMemo(
     () => new Set(activeBans.map((item) => item.ip || item.value).filter(Boolean)),
@@ -178,6 +191,7 @@ export function EventTable({
               <th>Country</th>
               <th>Scenario</th>
               <th>ASN / provider</th>
+              <th>Origin</th>
               <th>Attempts</th>
               <th>Status</th>
             </tr>
@@ -185,6 +199,8 @@ export function EventTable({
           <tbody>
             {rows.map((item, index) => {
               const isBanned = banned.has(item.ip) || item.decisionType === "ban";
+
+              const endedStatus = endedBans?.[item.ip];
 
               const selected = selectedEvent === item;
 
@@ -204,10 +220,17 @@ export function EventTable({
                   <td>{item.country || "Unknown"}</td>
                   <td title={item.scenario}>{readableScenario(item.scenario)}</td>
                   <td>{item.asn || item.asName || "-"}</td>
+                  <td>{item.origin || "crowdsec"}</td>
                   <td>{item.count || 1}</td>
                   <td>
-                    <span className={`eventStatus ${isBanned ? "blocked" : "observed"}`}>
-                      {isBanned ? "Blocked" : "Observed"}
+                    <span
+                      className={`eventStatus ${isBanned && !endedStatus ? "blocked" : "observed"}`}
+                    >
+                      {isBanned && !endedStatus
+                        ? "Blocked"
+                        : endedStatus
+                          ? endedStatus[0].toUpperCase() + endedStatus.slice(1)
+                          : "Observed"}
                     </span>
                   </td>
                 </tr>
@@ -215,7 +238,7 @@ export function EventTable({
             })}
             {!rows.length && (
               <tr>
-                <td colSpan={7} className="eventTableEmpty">
+                <td colSpan={8} className="eventTableEmpty">
                   No events match the current filters.
                 </td>
               </tr>
@@ -232,15 +255,29 @@ export function EventDetailDrawer({
   activeBans,
   onClose,
   onInvestigate,
+  actionsEnabled = false,
+  endedBans,
+  onActionComplete,
 }: {
   event: Alert;
   activeBans: ActiveBan[];
+  actionsEnabled?: boolean;
+  endedBans?: Record<string, string>;
   onClose: () => void;
   onInvestigate: (detail: string) => void;
+  onActionComplete: () => void;
 }) {
   const ban = activeBans.find((item) => (item.ip || item.value) === event.ip);
 
-  const blocked = Boolean(ban || event.decisionType === "ban");
+  const endedStatus = endedBans?.[event.ip];
+
+  const blocked = Boolean((ban || event.decisionType === "ban") && !endedStatus);
+
+  const [actionBusy, setActionBusy] = useState(false);
+
+  const [actionResult, setActionResult] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const [allowlistDuration, setAllowlistDuration] = useState("permanent");
   useEffect(() => {
     const closeOnEscape = (keyboardEvent: KeyboardEvent) =>
       keyboardEvent.key === "Escape" && onClose();
@@ -248,6 +285,27 @@ export function EventDetailDrawer({
 
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onClose]);
+
+  const runAction = async (path: string, body: Record<string, string>, success: string) => {
+    setActionBusy(true);
+    setActionResult(null);
+    try {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      setActionResult({ ok: true, text: success });
+      onActionComplete();
+    } catch (error) {
+      setActionResult({ ok: false, text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setActionBusy(false);
+    }
+  };
 
   return (
     <aside className="eventDrawer" aria-label={`Event details for ${event.ip}`}>
@@ -271,7 +329,11 @@ export function EventDetailDrawer({
       </header>
       <div className="eventDrawerStatus">
         <span className={`eventStatus ${blocked ? "blocked" : "observed"}`}>
-          {blocked ? "Blocked" : "Observed"}
+          {blocked
+            ? "Blocked"
+            : endedStatus
+              ? endedStatus[0].toUpperCase() + endedStatus.slice(1)
+              : "Observed"}
         </span>
         <time>{formatRelativeTime(event.createdAt)}</time>
       </div>
@@ -304,6 +366,62 @@ export function EventDetailDrawer({
       <button type="button" className="investigateEvent" onClick={() => onInvestigate(event.ip)}>
         Investigate IP <ArrowUpRight size={16} />
       </button>
+      {actionsEnabled && (
+        <div className="eventActions">
+          <button
+            type="button"
+            className="danger"
+            disabled={actionBusy || !blocked}
+            onClick={() => {
+              if (window.confirm(`Delete every CrowdSec decision for ${event.ip}?`)) {
+                void runAction(
+                  "/api/actions/delete-decision",
+                  { ip: event.ip },
+                  `${event.ip}: decisions deleted.`,
+                );
+              }
+            }}
+          >
+            <Trash2 size={14} /> Delete decision
+          </button>
+          <div className="eventAllowlistAction">
+            <select
+              value={allowlistDuration}
+              onChange={(event) => setAllowlistDuration(event.target.value)}
+              aria-label="Allowlist duration"
+            >
+              <option value="permanent">Permanent</option>
+              <option value="15m">15 minutes</option>
+              <option value="1h">1 hour</option>
+              <option value="24h">24 hours</option>
+            </select>
+            <button
+              type="button"
+              disabled={actionBusy}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    `Allowlist ${event.ip}${allowlistDuration === "permanent" ? " permanently" : ` for ${allowlistDuration}`} and remove its decisions?`,
+                  )
+                ) {
+                  void runAction(
+                    "/api/actions/allowlist",
+                    { ip: event.ip, duration: allowlistDuration },
+                    `${event.ip}: added to cs_map_allow.`,
+                  );
+                }
+              }}
+            >
+              <ShieldCheck size={14} /> Allowlist IP
+            </button>
+          </div>
+          {actionResult && (
+            <p className={`eventActionResult ${actionResult.ok ? "ok" : "error"}`} role="status">
+              {actionResult.text}
+            </p>
+          )}
+        </div>
+      )}
     </aside>
   );
 }

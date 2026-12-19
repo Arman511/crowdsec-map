@@ -1,0 +1,90 @@
+.bouncerCard {
+  display: grid;
+  gap: 8px;
+  border: 1px solid rgb(151 181 176 / 16%);
+  border-radius: 8px;
+  padding: 11px 12px;
+  background: rgb(14 28 32 / 72%);
+}
+
+.bouncerCardWarn {
+  border-color: rgb(255 87 94 / 40%);
+  background: rgb(85 15 22 / 22%);
+}
+
+.bouncerHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.bouncerHead span {
+  margin-left: auto;
+  color: #8da39f;
+  font-size: 11px;
+}
+
+.bouncerCard ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bouncer {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+}
+
+.bouncerDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #68ddc6;
+}
+
+.bouncer--stale .bouncerDot,
+.bouncer--never .bouncerDot,
+.bouncer--revoked .bouncerDot {
+  background: #ff575e;
+}
+
+.bouncer--idle .bouncerDot {
+  background: #8da39f;
+}
+
+.bouncerName {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bouncerMeta {
+  display: none;
+}
+
+.bouncerPull {
+  color: #8da39f;
+}
+
+.bouncer--stale .bouncerPull,
+.bouncer--never .bouncerPull,
+.bouncer--revoked .bouncerPull {
+  color: #ff9ea2;
+  font-weight: 700;
+}
+
+.bouncerEmpty {
+  color: #ffbd58;
+  font-size: 11px;
+}
+
+.themeLight .bouncerCard {
+  border-color: rgb(39 87 82 / 14%);
+  background: rgb(255 255 255 / 78%);
+}

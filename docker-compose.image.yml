@@ -10,7 +10,15 @@ services:
       DATA_SOURCE: "auto"
       REFRESH_SECONDS: "30"
       PROTECTION_REFRESH_SECONDS: "3600"
-      CROWDSEC_CONTAINER: "crowdsec"
+      CROWDSEC_CONTAINER: "${CROWDSEC_CONTAINER:-}"
+      ACTIONS_ENABLED: "${ACTIONS_ENABLED:-false}"
+      AUTH_USER: "${AUTH_USER:-}"
+      AUTH_PASSWORD: "${AUTH_PASSWORD:-}"
+      AUTH_TOKEN: "${AUTH_TOKEN:-}"
+      AUTH_SCOPE: "${AUTH_SCOPE:-all}"
+      BOUNCER_STALE_MINUTES: "${BOUNCER_STALE_MINUTES:-10}"
+      BOUNCER_CLEANUP: "${BOUNCER_CLEANUP:-true}"
+      BAN_TRACKER_FILE: "/app/data/ban-tracker.json"
       LAPI_URL: "${LAPI_URL:-http://crowdsec:8080}"
       LAPI_LOGIN: "${LAPI_LOGIN:-}" # created via `cscli machines add crowdsec-map -f /etc/crowdsec/crowdsec-map.yaml` in the CrowdSec container
       LAPI_PASSWORD: "${LAPI_PASSWORD:-}"
@@ -42,7 +50,9 @@ services:
       INVESTIGATION_TIMEOUT_MS: "${INVESTIGATION_TIMEOUT_MS:-8000}"
       LOG_LEVEL: "${LOG_LEVEL:-info}"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Optional: enables cscli fallback, bouncer monitoring and allowlist management.
+      # The app runs as a non-root user. Add the socket's group with group_add if enabled.
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
       - crowdsec-map-data:/app/data
       # Optional for the IP Investigation panel. Enable only when these host paths exist.
       # - /opt/security-stack/zoraxy/config/log:/opt/security-stack/zoraxy/config/log:ro

@@ -34,6 +34,10 @@ export const EMPTY_RANK_ITEMS = [];
 export const RANK_MODE_STORAGE_PREFIX = "crowdsec-map-rank-mode";
 export const TIMELINE_ROWS_STORAGE_KEY = "crowdsec-map-timeline-rows";
 export const THEME_STORAGE_KEY = "crowdsec-map-theme";
+export const HIDE_INTERNAL_STORAGE_KEY = "crowdsec-map-hide-internal";
+export const HOME_STORAGE_KEY = "crowdsec-map-home-location";
+export const DECISIONS_FILTER_STORAGE_KEY = "crowdsec-map-decisions-filter";
+export const HOME_LOCATION_CHANGED_EVENT = "crowdsec-map-home-location-changed";
 
 export const HISTORY_DAYS_OPTIONS = [7, 30, 90];
 export const HISTORY_GROUP_OPTIONS = [

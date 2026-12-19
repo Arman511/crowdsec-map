@@ -319,6 +319,8 @@
   }
 
   .viewSwitch {
+    max-width: 100%;
+    overflow-x: auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
@@ -357,7 +359,7 @@
     width: 100%;
     min-width: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 42px 42px;
+    grid-template-columns: minmax(0, 1fr) repeat(3, 42px);
     gap: 10px;
   }
 
@@ -393,6 +395,16 @@
     justify-self: end;
     margin: 0;
   }
+
+  .toolbarControls > button[title="Refresh"] {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .toolbarControls > button[title="Settings and diagnostics"] {
+    grid-column: 4;
+    grid-row: 2;
+  }
 }
 
 @media (width >=901px) {
@@ -404,7 +416,7 @@
 
   .toolbarControls {
     display: grid;
-    grid-template-columns: 330px 196px 42px 42px;
+    grid-template-columns: minmax(0, 390px) 196px repeat(3, 42px);
     align-items: end;
     gap: 12px;
     margin-right: 4px;
@@ -425,5 +437,29 @@
   .toolbarControls .themeToggle {
     grid-column: 4;
     margin: 0;
+  }
+
+  .toolbarControls > button[title="Settings and diagnostics"] {
+    grid-column: 5;
+  }
+}
+
+@media (width <=1180px) and (width >=621px) {
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .toolbarControls {
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px repeat(3, 42px);
+  }
+
+  .viewSwitch button {
+    min-width: 0;
+    padding-inline: 7px;
   }
 }

@@ -1,8 +1,10 @@
 import {
   BarChart3,
+  ListChecks,
   Map as MapIcon,
   Moon,
   RefreshCcw,
+  Settings,
   ShieldAlert,
   ShieldCheck,
   Sun,
@@ -29,6 +31,7 @@ export function Toolbar({
   loading,
   onRefresh,
   onOpenHiddenMenu,
+  onOpenSettings,
 }: {
   view: string;
   setView: (v: string) => void;
@@ -42,6 +45,7 @@ export function Toolbar({
   loading: boolean;
   onRefresh: () => void;
   onOpenHiddenMenu: () => void;
+  onOpenSettings: () => void;
 }) {
   const [sourceOpen, setSourceOpen] = useState(false);
 
@@ -80,7 +84,9 @@ export function Toolbar({
         ? "History"
         : view === "protection"
           ? "Protection"
-          : "Block decisions";
+          : view === "whitelists"
+            ? "Whitelists"
+            : "Block decisions";
 
   const subtitle =
     view === "live"
@@ -89,7 +95,9 @@ export function Toolbar({
         ? `Repeated sources ${formatTime(data?.generatedAt || "")}`
         : view === "protection"
           ? "Proxy access logs · no Grafana or Prometheus required"
-          : "Enforcement data · not detected attacks";
+          : view === "whitelists"
+            ? "CrowdSec allowlists · IPs that are never banned"
+            : "Enforcement data · not detected attacks";
 
   return (
     <header className={`toolbar ${view === "live" ? "toolbarLive" : "toolbarHistory"}`}>
@@ -138,8 +146,16 @@ export function Toolbar({
           >
             <ShieldAlert size={15} /> Decisions
           </button>
+          <button
+            type="button"
+            className={view === "whitelists" ? "active" : ""}
+            onClick={() => setView("whitelists")}
+            title="CrowdSec allowlists"
+          >
+            <ListChecks size={15} /> Whitelists
+          </button>
         </div>
-        {view !== "decisions" && view !== "protection" && (
+        {view !== "decisions" && view !== "protection" && view !== "whitelists" && (
           <div className="toolbarStatus">
             {!data?.demoMode && (
               <div className="toolbarMenuWrap">
@@ -230,6 +246,14 @@ export function Toolbar({
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
         >
           {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          title="Settings and diagnostics"
+          aria-label="Settings and diagnostics"
+        >
+          <Settings size={17} />
         </button>
       </div>
       {view === "history" && (

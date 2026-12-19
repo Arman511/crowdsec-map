@@ -116,20 +116,24 @@ export function buildFilterOptions(attacks: Alert[]): Record<string, string[]> {
   const countriesSet = new Set<string>();
 
   const scenariosSet = new Set<string>();
+
+  const originsSet = new Set<string>();
   for (const item of attacks) {
     if (item.country) countriesSet.add(item.country);
     if (item.scenario) scenariosSet.add(item.scenario);
+    originsSet.add(item.origin || "crowdsec");
   }
 
   return {
     countries: [...countriesSet].sort() as string[],
     scenarios: [...scenariosSet].sort() as string[],
+    origins: [...originsSet].sort() as string[],
   };
 }
 
 export function filterAttacks(
   attacks: Alert[],
-  filters: { query: string; country: string; scenario: string; age: string },
+  filters: { query: string; country: string; scenario: string; origin: string; age: string },
 ) {
   const needle = filters.query.trim().toLowerCase();
 
@@ -147,6 +151,7 @@ export function filterAttacks(
   return attacks.filter((item: Alert) => {
     if (filters.country !== "all" && item.country !== filters.country) return false;
     if (filters.scenario !== "all" && item.scenario !== filters.scenario) return false;
+    if (filters.origin !== "all" && (item.origin || "crowdsec") !== filters.origin) return false;
     if (ageMs && now - new Date(item.createdAt).getTime() > ageMs) return false;
     if (!needle) return true;
 
@@ -676,4 +681,32 @@ export function isIpv4(value: string) {
   const parts = String(value || "").split(".");
 
   return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
+}
+
+export function isInternalIp(value: string) {
+  const text = String(value || "")
+    .trim()
+    .toLowerCase();
+  if (!text) return false;
+  if (text.includes(":")) {
+    return (
+      text === "::1" || text.startsWith("fc") || text.startsWith("fd") || /^fe[89ab]/.test(text)
+    );
+  }
+  const parts = text.split(".").map(Number);
+  if (
+    parts.length !== 4 ||
+    parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)
+  ) {
+    return false;
+  }
+
+  return (
+    parts[0] === 10 ||
+    parts[0] === 127 ||
+    (parts[0] === 169 && parts[1] === 254) ||
+    (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
+    (parts[0] === 192 && parts[1] === 168) ||
+    (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127)
+  );
 }

@@ -63,10 +63,12 @@ export interface AttacksResponse {
   publicTargetIp: string;
   publicTargetIpSource: string;
   demoMode: boolean;
+  actionsEnabled?: boolean;
   warning: string;
   totals: Totals;
   topCountries: LabelCount[];
   topScenarios: LabelCount[];
+  endedBans?: Record<string, string>;
 }
 
 export interface BansResponse {
@@ -194,6 +196,65 @@ export interface DecisionsResponse {
   nextOffset?: number;
   error?: string;
   items: DecisionItem[];
+}
+
+export interface BouncerItem {
+  own: boolean;
+  name: string;
+  type: string;
+  version: string;
+  ip: string;
+  lastPull: string;
+  ageSeconds: number | null;
+  revoked: boolean;
+  status: "ok" | "stale" | "never" | "revoked" | "idle";
+}
+
+export interface BouncersResponse {
+  generatedAt: string;
+  staleMinutes: number;
+  bouncers: BouncerItem[];
+  available: boolean;
+  problems: number;
+  warning?: string;
+}
+
+export interface AllowlistEntry {
+  value: string;
+  description: string;
+  createdAt: string;
+  expiration: string;
+}
+
+export interface Allowlist {
+  name: string;
+  description: string;
+  items: AllowlistEntry[];
+  error?: string;
+}
+
+export interface AllowlistsResponse {
+  generatedAt: string;
+  lists: Allowlist[];
+  total: number;
+  available: boolean;
+  actionsEnabled: boolean;
+  warning?: string;
+  error?: string;
+}
+
+export interface DiagnosticCheck {
+  id: string;
+  label: string;
+  status: "ok" | "warn" | "fail" | "info";
+  detail: string;
+}
+
+export interface DiagnosticsResponse {
+  generatedAt: string;
+  version: string;
+  summary: { ok: number; warn: number; fail: number; info: number };
+  checks: DiagnosticCheck[];
 }
 
 export interface ReputationStats {

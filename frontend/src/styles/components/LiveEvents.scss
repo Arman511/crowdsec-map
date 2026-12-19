@@ -613,6 +613,43 @@
   font-weight: 900;
 }
 
+.eventActions {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.eventActions > button,
+.eventAllowlistAction button,
+.eventAllowlistAction select {
+  min-height: 34px;
+  border: 1px solid rgb(151 181 176 / 20%);
+  border-radius: 7px;
+  padding: 6px 10px;
+  color: #e8f3f1;
+  background: #102025;
+}
+
+.eventActions > button,
+.eventAllowlistAction button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.eventActions button.danger {
+  border-color: rgb(255 87 94 / 35%);
+  color: #ff9ea2;
+  background: rgb(255 87 94 / 10%);
+}
+
+.eventAllowlistAction {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+}
+
 .themeLight .liveFilterBar {
   background: rgb(242 250 248 / 96%);
 }

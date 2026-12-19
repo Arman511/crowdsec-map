@@ -17,8 +17,11 @@ use tokio::fs;
 use tokio::sync::{Mutex, RwLock};
 use tower_http::services::{ServeDir, ServeFile};
 
+mod auth;
+mod ban_tracker;
 mod config;
 mod crowdsec_api;
+mod management;
 mod models;
 mod security_report;
 #[cfg(test)]
@@ -90,7 +93,7 @@ async fn main() {
     crate::debug!(initial_public_ip = %initial_ip, "initial public IP resolved");
     let public_target_ip = Arc::new(RwLock::new(initial_ip));
 
-    let mut demo_mode = config.demo_mode
+    let demo_mode = config.demo_mode
         || matches!(
             config.data_source.as_str(),
             "demo" | "demo-snapshot" | "sample"
@@ -106,10 +109,8 @@ async fn main() {
             Err(err) => {
                 crate::warn!(
                     error = %err,
-                    "Docker daemon is unavailable; switching to demo mode"
+                    "Docker daemon is unavailable; Docker-backed features will be disabled"
                 );
-
-                demo_mode = true;
                 None
             }
         },
@@ -117,10 +118,8 @@ async fn main() {
         Err(err) => {
             crate::warn!(
                 error = %err,
-                "Docker connection could not be created; switching to demo mode"
+                "Docker connection could not be created; Docker-backed features will be disabled"
             );
-
-            demo_mode = true;
             None
         }
     };
@@ -136,6 +135,9 @@ async fn main() {
         client: client.clone(),
         docker_client,
     };
+    if let Err(error) = management::cleanup_own_bouncers(&state).await {
+        crate::warn!(error = %error, "bouncer cleanup skipped");
+    }
     let client_clone = client.clone();
     let ip_clone = public_target_ip.clone();
     tokio::spawn(async move {
@@ -176,6 +178,17 @@ async fn main() {
         .route("/history/group", get(crowdsec_api::api_history_group))
         .route("/history/ip/{ip}", get(crowdsec_api::api_history_ip))
         .route("/decisions", get(crowdsec_api::api_decisions))
+        .route("/bouncers", get(management::api_bouncers))
+        .route("/allowlists", get(management::api_allowlists))
+        .route(
+            "/actions/delete-decision",
+            post(management::api_delete_decision),
+        )
+        .route("/actions/allowlist", post(management::api_allowlist))
+        .route(
+            "/actions/allowlist-remove",
+            post(management::api_remove_allowlist),
+        )
         .route("/reputation/stats", get(crowdsec_api::api_reputation_stats))
         .route("/reputation/ip/{ip}", get(crowdsec_api::api_reputation_ip))
         .route(
@@ -199,6 +212,7 @@ async fn main() {
             "/system/update-status",
             get(crowdsec_api::api_update_status),
         )
+        .route("/system/diagnostics", get(management::api_diagnostics))
         .route(
             "/access-log/summary",
             get(crowdsec_api::api_access_log_summary),
@@ -213,6 +227,10 @@ async fn main() {
                 .precompressed_gzip()
                 .not_found_service(ServeFile::new(format!("{static_dir}/index.html"))),
         )
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_auth,
+        ))
         .with_state(state.clone());
 
     let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
@@ -935,3 +953,4 @@ async fn write_cti_cache(state: &AppState, cache: &Value) -> Result<(), String> 
         .await
         .map_err(|e| e.to_string())
 }
+use axum::middleware;

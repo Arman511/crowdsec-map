@@ -1,0 +1,133 @@
+.settingsModal {
+  width: min(720px, calc(100vw - 28px));
+}
+
+.settingsRow,
+.settingsGroup {
+  display: flex;
+  gap: 12px;
+  border: 1px solid rgb(151 181 176 / 14%);
+  border-radius: 8px;
+  padding: 12px;
+  background: rgb(14 28 32 / 72%);
+}
+
+.settingsRow {
+  align-items: flex-start;
+}
+
+.settingsRow span,
+.settingsGroup {
+  display: grid;
+  gap: 5px;
+}
+
+.settingsRow small,
+.settingsGroup small {
+  color: #8da39f;
+  line-height: 1.45;
+}
+
+.settingsGroup {
+  flex-direction: column;
+}
+
+.homeInputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.homeInputs label {
+  display: grid;
+  gap: 4px;
+  color: #8da39f;
+  font-size: 11px;
+}
+
+.homeInputs input,
+.homeInputs button {
+  min-height: 34px;
+  border: 1px solid rgb(151 181 176 / 18%);
+  border-radius: 7px;
+  padding: 6px 9px;
+  color: #e8f3f1;
+  background: #102025;
+}
+
+.homeInputs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.homeError {
+  color: #ff9ea2 !important;
+}
+
+.diagnosticsActions {
+  grid-template-columns: auto auto 1fr;
+}
+
+.diagnosticsSummary {
+  display: block;
+  margin-top: 8px;
+}
+
+.diagnosticsList {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diagnostic {
+  display: flex;
+  gap: 8px;
+  border-radius: 7px;
+  padding: 8px;
+  background: rgb(151 181 176 / 5%);
+}
+
+.diagnostic span {
+  display: grid;
+  gap: 3px;
+}
+
+.diagnostic.ok svg {
+  color: #68ddc6;
+}
+
+.diagnostic.warn svg {
+  color: #ffbd58;
+}
+
+.diagnostic.fail svg {
+  color: #ff575e;
+}
+
+.diagnostic.info svg {
+  color: #7eb8ff;
+}
+
+.themeLight .settingsRow,
+.themeLight .settingsGroup {
+  border-color: rgb(39 87 82 / 14%);
+  background: rgb(255 255 255 / 78%);
+}
+
+.themeLight .homeInputs input,
+.themeLight .homeInputs button {
+  color: #122321;
+  border-color: rgb(39 87 82 / 15%);
+  background: rgb(244 251 249 / 95%);
+}
+
+@media (width <=620px) {
+  .homeInputs {
+    grid-template-columns: 1fr 1fr;
+  }
+}

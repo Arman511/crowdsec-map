@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DecisionBlockedIpSummary } from "../components/DecisionBlockedIpSummary";
 import { DecisionRanks } from "../components/DecisionRanks";
 import { Metric } from "../components/Metric";
+import { DECISIONS_FILTER_STORAGE_KEY } from "../constants";
 import { formatRelativeTime, isIpv4 } from "../utils";
 
 import type { DecisionsResponse } from "../types";
@@ -20,9 +21,13 @@ export function DecisionsPage({
 }) {
   const [decisions, setDecisions] = useState<DecisionsResponse | null>(null);
 
-  const [query, setQuery] = useState("");
+  const [initialFilter] = useState(readStoredFilter);
 
-  const [appliedQuery, setAppliedQuery] = useState("");
+  const [query, setQuery] = useState(initialFilter.query);
+
+  const [appliedQuery, setAppliedQuery] = useState(initialFilter.query);
+
+  const [origin, setOrigin] = useState(initialFilter.origin);
 
   const [offset, setOffset] = useState(0);
 
@@ -44,6 +49,7 @@ export function DecisionsPage({
           offset: String(offset),
         });
         if (appliedQuery) params.set("search", appliedQuery);
+        if (origin) params.set("origin", origin);
         if (sort) {
           params.set("sort", sort);
           params.set("direction", direction);
@@ -60,8 +66,19 @@ export function DecisionsPage({
         setLoading(false);
       }
     },
-    [appliedQuery, direction, offset, sort],
+    [appliedQuery, direction, offset, origin, sort],
   );
+
+  useEffect(() => {
+    if (appliedQuery || origin) {
+      window.localStorage.setItem(
+        DECISIONS_FILTER_STORAGE_KEY,
+        JSON.stringify({ query: appliedQuery, origin }),
+      );
+    } else {
+      window.localStorage.removeItem(DECISIONS_FILTER_STORAGE_KEY);
+    }
+  }, [appliedQuery, origin]);
 
   useEffect(() => {
     loadDecisions();
@@ -126,6 +143,11 @@ export function DecisionsPage({
       <DecisionBlockedIpSummary
         total={decisions?.uniqueBlockedIps || 0}
         origins={decisions?.blockedIpsByOrigin || []}
+        activeOrigin={origin}
+        onToggle={(key) => {
+          setOffset(0);
+          setOrigin((value) => (value === key ? "" : key));
+        }}
       />
       <div className="decisionRankingStrip">
         <DecisionRanks title="Top scenarios" items={decisions?.topScenarios || []} />
@@ -195,4 +217,17 @@ export function DecisionsPage({
       </footer>
     </section>
   );
+}
+
+function readStoredFilter(): { query: string; origin: string } {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(DECISIONS_FILTER_STORAGE_KEY) || "{}");
+
+    return {
+      query: typeof stored.query === "string" ? stored.query : "",
+      origin: typeof stored.origin === "string" ? stored.origin : "",
+    };
+  } catch {
+    return { query: "", origin: "" };
+  }
 }

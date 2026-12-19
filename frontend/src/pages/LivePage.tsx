@@ -19,8 +19,11 @@ type EventCollectionDrawerType = React.ComponentType<{
 type EventDetailDrawerType = React.ComponentType<{
   event: Alert;
   activeBans: ActiveBan[];
+  actionsEnabled?: boolean;
+  endedBans?: Record<string, string>;
   onClose: () => void;
   onInvestigate: (detail: string) => void;
+  onActionComplete: () => void;
 }>;
 
 type EventTableType = React.ComponentType<{
@@ -28,6 +31,7 @@ type EventTableType = React.ComponentType<{
   activeBans: ActiveBan[];
   selectedEvent?: Alert;
   onSelectEvent: (e: Alert) => void;
+  endedBans?: Record<string, string>;
 }>;
 
 type ExpandedMapModalType = React.ComponentType<{
@@ -88,6 +92,7 @@ export function LivePage({
   onCloseMap,
   onEventDrilldown,
   onExpandMap,
+  onActionComplete,
   onInvestigate,
   onSelectEvent,
   onSelectMapGroup,
@@ -118,6 +123,7 @@ export function LivePage({
   onCloseMap: () => void;
   onEventDrilldown: (bucket: { label: string; count: number; attacks: Alert[] }) => void;
   onExpandMap: () => void;
+  onActionComplete: () => void;
   onInvestigate: (ip: string) => void;
   onSelectEvent: (e: Alert) => void;
   onSelectMapGroup: (g: MapGroup | null) => void;
@@ -162,6 +168,7 @@ export function LivePage({
         activeBans={activeBans}
         selectedEvent={selectedEvent}
         onSelectEvent={onSelectEvent}
+        endedBans={data?.endedBans}
       />
       {selectedEvent && (
         <EventDetailDrawerComp
@@ -169,6 +176,9 @@ export function LivePage({
           activeBans={activeBans}
           onClose={onCloseEvent}
           onInvestigate={onInvestigate}
+          actionsEnabled={data?.actionsEnabled}
+          endedBans={data?.endedBans}
+          onActionComplete={onActionComplete}
         />
       )}
       {eventDrilldown && (

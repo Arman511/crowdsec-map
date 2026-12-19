@@ -4,7 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { feature } from "topojson-client";
 import world from "world-atlas/countries-110m.json";
 
-import { HOME, MAX_MAP_POINTS, MAX_SIGNAL_PATHS } from "../constants";
+import {
+  HOME,
+  HOME_LOCATION_CHANGED_EVENT,
+  HOME_STORAGE_KEY,
+  MAX_MAP_POINTS,
+  MAX_SIGNAL_PATHS,
+} from "../constants";
 import {
   compactMapAttacks,
   createArcPath,
@@ -48,18 +54,38 @@ export function WorldMap({
   const [home, setHome] = useState(HOME);
 
   useEffect(() => {
-    fetch("/api/home")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (
-          (data?.source === "env" || data?.source === "lookup") &&
-          Number.isFinite(data.latitude) &&
-          Number.isFinite(data.longitude)
-        ) {
-          setHome({ latitude: data.latitude, longitude: data.longitude });
-        }
-      })
-      .catch(() => undefined);
+    const applyStoredHome = () => {
+      const stored = readStoredHome();
+      if (stored) {
+        setHome(stored);
+
+        return true;
+      }
+
+      return false;
+    };
+
+    const loadServerHome = () => {
+      fetch("/api/home")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (
+            (data?.source === "env" || data?.source === "lookup") &&
+            Number.isFinite(data.latitude) &&
+            Number.isFinite(data.longitude)
+          ) {
+            setHome({ latitude: data.latitude, longitude: data.longitude });
+          }
+        })
+        .catch(() => undefined);
+    };
+    if (!applyStoredHome()) loadServerHome();
+    const reloadHome = () => {
+      if (!applyStoredHome()) loadServerHome();
+    };
+    window.addEventListener(HOME_LOCATION_CHANGED_EVENT, reloadHome);
+
+    return () => window.removeEventListener(HOME_LOCATION_CHANGED_EVENT, reloadHome);
   }, []);
 
   const homePoint = projection([home.longitude, home.latitude]);
@@ -193,4 +219,28 @@ export function WorldMap({
       </svg>
     </div>
   );
+}
+
+function readStoredHome() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(HOME_STORAGE_KEY) || "null");
+
+    const latitude = Number(stored?.latitude);
+
+    const longitude = Number(stored?.longitude);
+    if (
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      latitude >= -90 &&
+      latitude <= 90 &&
+      longitude >= -180 &&
+      longitude <= 180
+    ) {
+      return { latitude, longitude };
+    }
+  } catch {
+    // Ignore malformed local preferences.
+  }
+
+  return null;
 }

@@ -27,7 +27,18 @@
   min-height: 42px;
   padding: 5px 8px;
   border-right: 1px solid rgb(151 181 176 / 16%);
+  border-top: 0;
+  border-bottom: 0;
+  border-left: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
   font-size: 12px;
+}
+
+.decisionOrigin.active,
+.decisionOrigin:hover {
+  background: rgb(104 221 198 / 13%);
 }
 
 .themeLight .decisionOrigin {

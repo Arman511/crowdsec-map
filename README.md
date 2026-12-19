@@ -113,17 +113,42 @@ The Live map uses `LAPI alerts` as its primary source. In `Auto` mode it falls b
 
 - Toolbar source selection.
 - Toolbar refresh interval selection: `30s`, `1min`, `5min`, `30min`.
-- Browser-persisted interval, ranking panel selections, and timeline row count.
+- Browser-persisted interval, filters, ranking panel selections, home location, and timeline row count.
 - `Active Bans` metric in the top-left summary area.
 - Ranking panels for `Countries`, `IPs`, `Scenarios`, and `Bans`.
-- Search and live filters for source IP, ASN, country, scenario, and alert age.
+- Search and live filters for source IP, ASN, country, scenario, decision origin, and alert age.
 - Filter-aware attack activity chart and recent security event table.
 - Inline event detail drawer with a direct path into full IP investigation.
+- Delete decisions or allowlist an IP permanently, for 15 minutes, 1 hour, or 24 hours when actions are explicitly enabled.
+- Ban lifecycle labels (`Deleted`, `Expired`, or `Ended`) persisted for 30 days.
 - Active banned IP list with remaining ban duration.
 - Timeline grouped by source IP and minute, expandable up to three rows.
-- Cached and server-paginated `Decisions` view for CrowdSec enforcement and blocklist data.
+- Cached and server-paginated `Decisions` view with persistent search and decision-origin filters.
+- CrowdSec allowlist browser with entry removal and `cs_map_allow` management.
+- Bouncer status monitoring with stale/never-pulled warnings and safe cleanup of stale `crowdsec-map@...` registrations.
+- Settings diagnostics for LAPI, Docker, bouncers, investigation logs, data persistence, and action protection.
+- Hide internal/private IPs and configure a browser-local home location.
 - IP Investigation panel inspired by `csfind`: on-demand log hit counts, 403 counts, sampled log lines, and a paginated `See all` log view with search, filter, and sorting.
 - Optional Protection view: derives request volume, HTTP 403/429 blocks, hostname rankings, and a time trend directly from Zoraxy access logs. It does not require Grafana, Prometheus, or an exporter.
+
+## CrowdSec management
+
+The dashboard is read-only by default. Set `ACTIONS_ENABLED=true` to expose decision deletion and allowlist changes. Protect these actions with `AUTH_USER` and `AUTH_PASSWORD` (Basic auth), `AUTH_TOKEN` for API clients, or a trusted reverse proxy. `AUTH_SCOPE=actions` protects only write requests; `AUTH_SCOPE=all` protects the entire dashboard.
+
+Allowlist management and bouncer monitoring use native `cscli allowlists` and `cscli bouncers` commands in the CrowdSec container. They require CrowdSec 1.6.8+, `CROWDSEC_CONTAINER`, and the optional Docker socket mount. Mounting the Docker socket grants root-equivalent host control to a compromised application; keep it disabled unless these features are needed.
+
+```yaml
+environment:
+  ACTIONS_ENABLED: "true"
+  AUTH_USER: "admin"
+  AUTH_PASSWORD: "change-me"
+  CROWDSEC_CONTAINER: "crowdsec"
+  BOUNCER_STALE_MINUTES: "10"
+volumes:
+  - /var/run/docker.sock:/var/run/docker.sock:ro
+```
+
+The runtime runs as UID 65532. If the Docker socket is mounted, add its host GID to the service with Compose `group_add` so that the non-root process can read it.
 
 ## Source Option A: LAPI Alerts (Primary)
 
@@ -232,6 +257,13 @@ for log mounts and verification steps.
 | `STATIC_DIR` | Built frontend directory; default `dist` |
 | `CROWDSEC_CONTAINER` | Container used for `docker exec ... cscli` |
 | `CSCLI_COMMAND` | Alert command run in the CrowdSec container; default `cscli alerts list -o json --limit 0` |
+| `ACTIONS_ENABLED` | Enable decision deletion and allowlist changes; default `false` |
+| `AUTH_USER` / `AUTH_PASSWORD` | Basic authentication credentials for the dashboard or action endpoints |
+| `AUTH_TOKEN` | Optional bearer token for protected API clients |
+| `AUTH_SCOPE` | `actions` protects write endpoints; `all` protects the whole dashboard; default `all` |
+| `BOUNCER_STALE_MINUTES` | Minutes without an API pull before a bouncer is warned; `0` disables stale warnings |
+| `BOUNCER_CLEANUP` | Remove safely identified stale `crowdsec-map@...` bouncer leftovers at startup; default `true` |
+| `BAN_TRACKER_FILE` | Persistent ban lifecycle state; default `data/ban-tracker.json` |
 | `LAPI_LIMIT` | Maximum LAPI alert records; default `0` loads all records |
 | `LAPI_URL` | CrowdSec LAPI URL; default `http://127.0.0.1:8080` |
 | `LAPI_LOGIN` / `LAPI_PASSWORD` | Watcher/machine credentials created with `cscli machines add`; used for LAPI alerts |
