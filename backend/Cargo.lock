@@ -382,6 +382,7 @@ dependencies = [
  "flate2",
  "futures-util",
  "glob",
+ "hex",
  "lettre",
  "maxminddb",
  "regex",
