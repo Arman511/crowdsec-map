@@ -13,7 +13,7 @@ jobs:
   frontend:
     name: Frontend lint and build
     if: github.event_name != 'schedule'
-    runs-on: self-hosted
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontend
@@ -42,7 +42,7 @@ jobs:
   backend:
     name: Backend cargo check
     if: github.event_name != 'schedule'
-    runs-on: self-hosted
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: backend
@@ -64,7 +64,7 @@ jobs:
   cleanup-caches:
     name: Clean old Actions caches
     if: github.event_name == 'schedule'
-    runs-on: self-hosted
+    runs-on: ubuntu-24.04
     permissions:
       actions: write
     steps:
