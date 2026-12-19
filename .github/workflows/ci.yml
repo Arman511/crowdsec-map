@@ -3,8 +3,9 @@ name: CI
 on:
   pull_request:
   schedule:
-    - cron: "55 3 * * *"
+  - cron: "55 3 * * *"
   workflow_dispatch:
+
 
 permissions:
   contents: read
@@ -18,26 +19,26 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+    - name: Checkout
+      uses: actions/checkout@v7
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
+    - name: Set up pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: 10
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+    - name: Set up Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        cache: pnpm
+        cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
 
-      - name: Lint
-        run: pnpm lint
+    - name: Lint
+      run: pnpm lint
 
   backend:
     name: Backend cargo check
@@ -47,19 +48,19 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+    - name: Checkout
+      uses: actions/checkout@v7
 
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
+    - name: Set up Rust
+      uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: backend
+    - name: Cache Cargo
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: backend
 
-      - name: Check
-        run: cargo check --bin crowdsec_map
+    - name: Check
+      run: cargo check --bin crowdsec_map
 
   cleanup-caches:
     name: Clean old Actions caches
@@ -68,20 +69,93 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Delete caches older than 24 hours
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          cutoff=$(date -u -d '24 hours ago' +%s)
+    - name: Delete caches older than 24 hours
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        cutoff=$(date -u -d '24 hours ago' +%s)
 
-          gh api --paginate "repos/$GH_REPO/actions/caches?per_page=100" \
-            --jq '.actions_caches[] | [.id, .created_at] | @tsv' |
-          while IFS=$'\t' read -r id created; do
+        gh api --paginate "repos/$GH_REPO/actions/caches?per_page=100" \
+          --jq '.actions_caches[] | [.id, .created_at] | @tsv' |
+        while IFS=$'\t' read -r id created; do
             created_ts=$(date -u -d "$created" +%s)
 
             if [ "$created_ts" -lt "$cutoff" ]; then
-              echo "Deleting cache $id ($created)"
-              gh api --method DELETE "repos/$GH_REPO/actions/caches/$id"
+                echo "Deleting cache $id ($created)"
+                gh api --method DELETE "repos/$GH_REPO/actions/caches/$id"
             fi
-          done
+        done
+
+  cleanup-ghcr:
+    name: Clean old GHCR images
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+    - name: Delete old container versions
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        OWNER: ZenCodingHub
+        PACKAGE: crowdsec-map
+      run: |
+        set -euo pipefail
+
+        echo "Fetching package versions..."
+
+        gh api --paginate \
+            "/users/$OWNER/packages/container/$PACKAGE/versions?per_page=100" \
+            > versions.json
+
+        echo "Selecting versions to retain and delete..."
+
+        jq -r '
+            [.[] | {
+                id: .id,
+                tags: (.metadata.container.tags // [])
+            }]
+            | map(. + {
+                semver: (
+                    [.tags[]
+                        | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))
+                        | capture("^v(?<major>[0-9]+)\\.(?<minor>[0-9]+)\\.(?<patch>[0-9]+)$")
+                        | [.major, .minor, .patch]
+                        | map(tonumber)
+                    ]
+                    | sort
+                    | last // []
+                )
+            })
+            | ([.[] | select(.semver != [])]
+                | sort_by(.semver)
+                | reverse
+                | .[0:2]
+                | map(.id)
+              ) as $keep
+            | .[]
+            | select(
+                (.tags | index("latest")) == null
+                and (
+                    .semver == []
+                    or (.id as $id | $keep | index($id) == null)
+                )
+            )
+            | .id
+        ' versions.json > delete.txt
+
+        echo "Versions selected for deletion:"
+        cat delete.txt
+
+        echo "Total versions to delete: $(wc -l < delete.txt)"
+
+        while read -r id; do
+            [ -z "$id" ] && continue
+
+            echo "Deleting old image version $id"
+
+            gh api --method DELETE \
+                "/users/$OWNER/packages/container/$PACKAGE/versions/$id"
+        done < delete.txt
+
+        echo "GHCR cleanup completed."

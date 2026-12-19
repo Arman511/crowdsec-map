@@ -5,6 +5,9 @@ services:
     restart: unless-stopped
     ports:
       - "8088:8088"
+    # When mounting the Docker socket, set DOCKER_GID to its host group ID.
+    # group_add:
+    #   - "${DOCKER_GID:?Set DOCKER_GID to the Docker socket group ID}"
     environment:
       PORT: "8088"
       DATA_SOURCE: "auto"

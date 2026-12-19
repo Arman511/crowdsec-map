@@ -7,6 +7,9 @@ services:
       - "8088:8088"
     env_file:
       - .env
+    # Set DOCKER_GID to the mounted Docker socket's host group ID.
+    # group_add:
+    #   - "${DOCKER_GID:?Set DOCKER_GID to the Docker socket group ID}"
 
     environment:
       PORT: "8088"

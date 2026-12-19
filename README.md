@@ -150,6 +150,50 @@ volumes:
 
 The runtime runs as UID 65532. If the Docker socket is mounted, add its host GID to the service with Compose `group_add` so that the non-root process can read it.
 
+### Troubleshooting data and Docker socket permissions
+
+The image runs as UID/GID `65532:65532`. A bind mount hides the permissions
+of the image's `/app/data` directory, so an existing host directory must be
+writable by that UID. For a dedicated `./crowdsec-map-data:/app/data` bind
+mount, run the following from the directory containing the Compose file:
+
+```bash
+mkdir -p ./crowdsec-map-data
+ls -ldn ./crowdsec-map-data
+sudo -A chown -R 65532:65532 ./crowdsec-map-data
+sudo -A chmod -R u+rwX ./crowdsec-map-data
+```
+
+Only change ownership recursively if this directory is dedicated to CrowdSec
+Map; it also changes ownership of existing history and cache files. Alternatively,
+use the named `crowdsec-map-data` volume in the supplied Compose files for a
+fresh installation. An existing bind mount's data is not automatically migrated
+to a named volume. Rootless Docker, user-namespace remapping, or SELinux may
+require additional host-specific permission or labeling changes.
+
+For Docker-backed features, confirm that the daemon is running (`docker info`)
+and the mounted socket is the daemon's actual Unix socket. With the standard
+socket, add the following to the `crowdsec-map` service, alongside its existing
+`volumes` and `environment` sections:
+
+```yaml
+group_add:
+  - "${DOCKER_GID:?Set DOCKER_GID to the Docker socket group ID}"
+```
+
+Set the GID and recreate the service from the same shell:
+
+```bash
+export DOCKER_GID="$(stat -c '%g' /var/run/docker.sock)"
+docker compose up -d --force-recreate crowdsec-map
+docker compose logs --tail=100 crowdsec-map
+```
+
+If using a different Compose filename, include its `-f` option in both Compose
+commands. The group must have read/write access to the socket; a `:ro` socket
+mount does not restrict Docker API operations or remove their root-equivalent
+security risk. If the socket is unnecessary, remove the mount and use LAPI.
+
 ## Source Option A: LAPI Alerts (Primary)
 
 Alerts are ideal for the map because CrowdSec often includes `source.latitude`, `source.longitude`, `source.cn`, and `source.as_name`.
