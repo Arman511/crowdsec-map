@@ -42,7 +42,7 @@ const BRANCH_NAME: &str = match option_env!("BRANCH_NAME") {
     Some(val) => val,
     None => "main",
 };
-const REPO_URL: &str = "arman511/crowdsec-map";
+const REPO_URL: &str = "ZenCodingHub/crowdsec-map";
 const ACTIVE_BANS_CACHE_SECONDS: u64 = 30;
 
 #[tokio::main]

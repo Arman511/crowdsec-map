@@ -6,7 +6,7 @@ adapt `docker-compose.image.yml` for your Docker host.
 
 ## Container settings
 
-- Image: `ghcr.io/arman511/crowdsec-map:latest` if that image is available to you; otherwise build from the repository with `docker-compose.yml`.
+- Image: `ghcr.io/ZenCodingHub/crowdsec-map:latest` if that image is available to you; otherwise build from the repository with `docker-compose.yml`.
 - WebUI: `http://[IP]:[PORT:8088]`
 - Container port: `8088/tcp`
 - Appdata mapping: `/mnt/user/appdata/crowdsec-map` to `/app/data`

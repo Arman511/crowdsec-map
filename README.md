@@ -17,7 +17,7 @@ This recording uses live CrowdSec alert data. The protected target IP is masked.
 Use the published image with Docker Compose:
 
 ```bash
-curl -O https://raw.githubusercontent.com/arman511/crowdsec-map/main/docker-compose.image.yml
+curl -O https://raw.githubusercontent.com/ZenCodingHub/crowdsec-map/main/docker-compose.image.yml
 docker compose -f docker-compose.image.yml up -d
 ```
 
@@ -33,7 +33,7 @@ Then open `http://localhost:8088`. Configure LAPI credentials or the `cscli` fal
 For the published image:
 
 ```bash
-curl -O https://raw.githubusercontent.com/arman511/crowdsec-map/main/docker-compose.image.yml
+curl -O https://raw.githubusercontent.com/ZenCodingHub/crowdsec-map/main/docker-compose.image.yml
 docker compose -f docker-compose.image.yml up -d
 ```
 
@@ -91,7 +91,7 @@ and Protection metrics for the demo views.
 All deployment options run the same container and expose port `8088`:
 
 - **Published Docker image:** use `docker-compose.image.yml` and
-  `ghcr.io/arman511/crowdsec-map:latest`. This is the simplest option for a
+  `ghcr.io/ZenCodingHub/crowdsec-map:latest`. This is the simplest option for a
   normal Docker host.
 - **Build locally:** use `docker-compose.yml` with `docker compose up -d
   --build`. This is useful for source changes and local or Proxmox/LXC Docker
@@ -329,7 +329,7 @@ remove the network section when using another network.
 The optional image Compose file uses:
 
 ```text
-ghcr.io/arman511/crowdsec-map:latest
+ghcr.io/ZenCodingHub/crowdsec-map:latest
 ```
 
 Verify that the image is available to your Docker host before using it. The

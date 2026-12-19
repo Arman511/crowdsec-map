@@ -2,7 +2,7 @@
 
 Use this kit to introduce CrowdSec Map consistently across community channels. Adapt the wording to the channel, keep the demo authentic, and link to the GitHub repository:
 
-<https://github.com/arman511/crowdsec-map>
+<https://github.com/ZenCodingHub/crowdsec-map>
 
 ## Core message
 

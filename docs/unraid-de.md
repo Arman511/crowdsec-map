@@ -6,7 +6,7 @@ Einstellungen aus `docker-compose.image.yml` können als Vorlage dienen.
 
 ## Container-Einstellungen
 
-- Image: `ghcr.io/arman511/crowdsec-map:latest`, sofern dieses Image verfügbar ist; alternativ das Image mit `docker-compose.yml` selbst bauen.
+- Image: `ghcr.io/ZenCodingHub/crowdsec-map:latest`, sofern dieses Image verfügbar ist; alternativ das Image mit `docker-compose.yml` selbst bauen.
 - WebUI: `http://[IP]:[PORT:8088]`
 - Container-Port: `8088/tcp`
 - Appdata-Einbindung: `/mnt/user/appdata/crowdsec-map` nach `/app/data`

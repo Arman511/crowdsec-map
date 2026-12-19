@@ -1,6 +1,6 @@
 services:
   crowdsec-map:
-    image: ghcr.io/arman511/crowdsec-map:latest
+    image: ghcr.io/ZenCodingHub/crowdsec-map:latest
     container_name: crowdsec-map
     restart: unless-stopped
     ports:
