@@ -296,7 +296,7 @@ pub async fn cleanup_own_bouncers(state: &AppState) -> Result<(), String> {
     let payload: Value =
         serde_json::from_str(&output).map_err(|error| format!("invalid bouncer JSON: {error}"))?;
     let items = payload.as_array().cloned().unwrap_or_default();
-    let key_hash = format!("{:x}", Sha256::digest(state.config.lapi_api_key.as_bytes()));
+    let key_hash = hex::encode(Sha256::digest(state.config.lapi_api_key.as_bytes()));
     let own_name = items
         .iter()
         .find(|item| {
