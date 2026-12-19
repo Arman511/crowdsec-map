@@ -22,53 +22,49 @@ jobs:
         OWNER: ${{ github.repository_owner }}
         PACKAGE: ${{ github.event.repository.name }}
       run: |
-        echo "Fetching package versions..."
+        set -euo pipefail
 
+        echo "Fetching package versions..."
         gh api --paginate \
-          "/users/$OWNER/packages/container/$PACKAGE/versions?per_page=100" \
+          "/orgs/$OWNER/packages/container/$PACKAGE/versions?per_page=100" \
+          | jq -s '[ .[] | if type == "array" then .[] else . end ]' \
           > versions.json
 
-        # Keep latest and the two newest semantic releases.
+        # Keep "latest" and the two newest vX.Y.Z semantic releases.
         jq -r '
+          def semver_tuple:
+            capture("^v(?<maj>[0-9]+)\\.(?<min>[0-9]+)\\.(?<pat>[0-9]+)$")
+            | [(.maj | tonumber), (.min | tonumber), (.pat | tonumber)];
+
           [
             .[]
             | {
                 id: .id,
-                tags: .metadata.container.tags
+                tags: (.metadata.container.tags // []),
+                semvers: [
+                  (.metadata.container.tags // [])[]
+                  | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))
+                  | semver_tuple
+                ]
               }
-          ]
-          | sort_by(
-              [
-                .tags[]
-                | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))
-              ]
-              | max // ""
-            )
-          | reverse
-          | .[0:2] as $keep
-          | [
-              .[]
-              | select(
-                  (.tags | index("latest")) == null
-                  and (
-                    [.tags[] | select(
-                      test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")
-                    )]
-                    | length == 0
-                    or ([.id] | any(. == ($keep[].id)))
-                  ) == false
-                )
-              | .id
-            ][]
+          ] as $items
+          | ([ $items[] | select(.tags | index("latest") != null) | .id ]) as $latest_ids
+          | ([ $items[] | select(.semvers | length > 0) ] | sort_by(.semvers | max) | reverse | .[0:2] | map(.id)) as $semver_ids
+          | ($latest_ids + $semver_ids | unique) as $keep_ids
+          | $items[]
+          | select(.id as $id | ($keep_ids | index($id)) == null)
+          | .id
         ' versions.json > delete.txt
 
-        while read -r id; do
+        echo "IDs queued for deletion:"
+        cat delete.txt
+
+        while IFS= read -r id; do
           [ -z "$id" ] && continue
 
           echo "Deleting old image version $id"
-
           gh api --method DELETE \
-            "/users/$OWNER/packages/container/$PACKAGE/versions/$id"
+            "/orgs/$OWNER/packages/container/$PACKAGE/versions/$id"
         done < delete.txt
 
   cleanup-caches:
@@ -82,15 +78,17 @@ jobs:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         GH_REPO: ${{ github.repository }}
       run: |
+        set -euo pipefail
+
         cutoff=$(date -u -d '24 hours ago' +%s)
 
         gh api --paginate "repos/$GH_REPO/actions/caches?per_page=100" \
           --jq '.actions_caches[] | [.id, .created_at] | @tsv' |
         while IFS=$'\t' read -r id created; do
-            created_ts=$(date -u -d "$created" +%s)
+          created_ts=$(date -u -d "$created" +%s)
 
-            if [ "$created_ts" -lt "$cutoff" ]; then
-                echo "Deleting cache $id ($created)"
-                gh api --method DELETE "repos/$GH_REPO/actions/caches/$id"
-            fi
+          if [ "$created_ts" -lt "$cutoff" ]; then
+            echo "Deleting cache $id ($created)"
+            gh api --method DELETE "repos/$GH_REPO/actions/caches/$id"
+          fi
         done
